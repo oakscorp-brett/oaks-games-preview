@@ -142,7 +142,7 @@ const rnd=n=>Math.floor(grng()*n),rndFx=n=>Math.floor(Math.random()*n); // rndFx
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let lastTap=0;
 function onTap(el,fn){
- const h=e=>{const t=Date.now();if(t-lastTap<250)return;lastTap=t;try{audioInit();fn(e)}catch(err){console.error(err)}};
+ const h=e=>{const t=performance.now();if(t-lastTap<250)return;lastTap=t;try{audioInit();fn(e)}catch(err){console.error(err)}};
  el.addEventListener('pointerup',h);el.addEventListener('touchend',h,{passive:true});el.addEventListener('click',h);
 }
 function toast(m,ms=2200){const t=$('toast');t.innerHTML=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms)}
@@ -285,7 +285,7 @@ async function gravity(){let moved=false;for(let x=0;x<W;x++){let w=H-1;for(let 
  // normalize: new tiles start above board
  for(let x=0;x<W;x++)for(let y=0;y<H;y++){const c=B[x][y];if(c.y<-H)c.y=-H}
  await waitSettle()}
-function waitSettle(){const t0=Date.now();return new Promise(r=>{const ch=()=>{let ok=true;for(let x=0;x<W;x++)for(let y=0;y<H;y++){const c=B[x][y];if(c&&c.y!==0){if(!(c.y<0)||Date.now()-t0>1500){if(Date.now()-t0>1500||!(c.y<0))console.warn('settle fix',c.t,c.y);c.y=0;c.vy=0}else ok=false}}ok?r():setTimeout(ch,30)};ch()})}
+function waitSettle(){const t0=performance.now();return new Promise(r=>{const ch=()=>{let ok=true;for(let x=0;x<W;x++)for(let y=0;y<H;y++){const c=B[x][y];if(c&&c.y!==0){if(!(c.y<0)||performance.now()-t0>1500){if(performance.now()-t0>1500||!(c.y<0))console.warn('settle fix',c.t,c.y);c.y=0;c.vy=0}else ok=false}}ok?r():setTimeout(ch,30)};ch()})}
 const CALLS=['','Nice!','Paydirt!','Gold Fever!','Mother Lode!','EUREKA!!'];
 function callout(t){const c=$('call');c.textContent=t;c.classList.remove('go');void c.offsetWidth;c.classList.add('go')}
 async function cascade(){let combo=0;for(let loop=0;loop<25;loop++){let did=false;const seen=new Set();
@@ -427,7 +427,7 @@ requestAnimationFrame(fxFrame);
 onTap($('musB'),()=>Music.setOn(S.music===false));onTap($('musB2'),()=>Music.setOn(S.music===false));Music.setOn(S.music!==false);
 onTap($('calmB'),()=>{setCalm(!calm());toast(calm()?'Reduced flashing ON':'Full sparkle ON')});
 // board taps
-(function(){const c=$('cv');const h=e=>{if($('ov').classList.contains('on'))return; /* board ignores taps while any screen is over it */const now=Date.now();if(now-lastTap<250)return;lastTap=now;audioInit();let X,Y;if(e.changedTouches&&e.changedTouches[0]){X=e.changedTouches[0].clientX;Y=e.changedTouches[0].clientY}else{X=e.clientX;Y=e.clientY}
+(function(){const c=$('cv');const h=e=>{if($('ov').classList.contains('on'))return; /* board ignores taps while any screen is over it */const now=performance.now();if(now-lastTap<250)return;lastTap=now;audioInit();let X,Y;if(e.changedTouches&&e.changedTouches[0]){X=e.changedTouches[0].clientX;Y=e.changedTouches[0].clientY}else{X=e.clientX;Y=e.clientY}
  const r=c.getBoundingClientRect();const x=Math.floor((X-r.left)/(r.width/W)),y=Math.floor((Y-r.top)/(r.height/H));if(x>=0&&y>=0&&x<W&&y<H)tapCell(x,y).catch(err=>{console.error(err);busy=false})};
  c.addEventListener('pointerup',h);c.addEventListener('touchend',h,{passive:true});c.addEventListener('click',h)})();
 // ---------- screens ----------
@@ -540,7 +540,7 @@ renderTown();
 // let the original "welcome back" card show first, then the calendar
 setTimeout(()=>{if($('ov').classList.contains('on')){const o=new MutationObserver(()=>{if(!$('ov').classList.contains('on')){o.disconnect();boot()}});o.observe($('ov'),{attributes:true})}else boot()},50);
 // self-heal: never leave holes in the board or a stuck input lock
-let busySince=0;setInterval(()=>{if(busy){busySince=busySince||Date.now();if(Date.now()-busySince>8000&&st&&!st.over){console.warn('busy watchdog reset');busy=false;busySince=0}}else busySince=0},1000);
+let busySince=0;setInterval(()=>{if(busy){busySince=busySince||performance.now();if(performance.now()-busySince>8000&&st&&!st.over){console.warn('busy watchdog reset');busy=false;busySince=0}}else busySince=0},1000);
 const _tap=tapCell;tapCell=async function selfHeal(x,y){if(!busy&&st&&!st.over){let hole=false;for(let a=0;a<W;a++)for(let b=0;b<H;b++)if(!B[a][b])hole=true;if(hole){console.warn('board hole healed');busy=true;try{await gravity();await cascade()}finally{busy=false}return}}return _tap(x,y)};
 })();
 </script><script>
@@ -797,7 +797,7 @@ function vStretchCh(chs,sr,rate){const N=Math.round(sr*.03)&~1,Hs=N>>1,Ha=Hs*rat
 function vSlow(buf){if(VOICE_RATE===1)return buf;try{const chs=[];for(let c=0;c<buf.numberOfChannels;c++)chs.push(buf.getChannelData(c));const o=vStretchCh(chs,buf.sampleRate,VOICE_RATE),nb=AC.createBuffer(o.length,o[0].length,buf.sampleRate);o.forEach((d,c)=>nb.getChannelData(c).set(d));return nb}catch(e){return buf}}
 function vload(k){if(vbuf[k]||!AC)return vbuf[k];const b=atob(VOICE_DATA[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);vbuf[k]=AC.decodeAudioData(u.buffer).then(vSlow).catch(e=>{vbuf[k]=null;throw e});return vbuf[k]}
 function speakFallback(t){if(!('speechSynthesis' in window))return;try{const u=new SpeechSynthesisUtterance(t);u.rate=.95*VOICE_RATE;u.pitch=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-function voice(k,force){if(S.voice===false||!VOICE_DATA[k])return;const n=Date.now();if(!force&&n-lastSay<1800)return;lastSay=n;
+function voice(k,force){if(S.voice===false||!VOICE_DATA[k])return;const n=performance.now();if(!force&&n-lastSay<1800)return;lastSay=n;
  try{audioInit();if(!AC)throw 0;if(AC.state==='suspended')AC.resume();vload(k).then(buf=>{if(S.voice===false)return;try{if(vsrc)vsrc.stop()}catch(e){}const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=1.1;s.buffer=buf;s.connect(g);g.connect(AC.destination);s.start();vsrc=s}).catch(()=>speakFallback(TEXT[k]))}catch(e){speakFallback(TEXT[k])}}
 window.gffVoiceStop=()=>{if(vsrc)vsrc.stop()};window.voice=voice;function say(k){voice(k)}
 const _co=callout;callout=function(t){_co(t);const k=Object.keys(LINES).find(k=>String(t).includes(k));if(k)say(LINES[k]);if(/MOTHER<br>LODE/.test(t))say('mother')};
@@ -1075,8 +1075,8 @@ const css=document.createElement('style');css.textContent=`
 const ov=document.createElement('div');ov.className='ov';ov.id='factOv';ov.innerHTML='<div class="card" id="factCard"></div>';$('ov').after(ov);
 const close=()=>{ov.classList.remove('on','pop');showing=false;const a=after;after=null;if(a)a()};
 let showing=false,winT=0,after=null;
-let openedAt=0;new MutationObserver(()=>{if(ov.classList.contains('on'))openedAt=openedAt||Date.now();else openedAt=0}).observe(ov,{attributes:true,attributeFilter:['class']});
-ov.addEventListener('click',e=>{if(e.target===ov&&Date.now()-openedAt>600)close()});
+let openedAt=0;new MutationObserver(()=>{if(ov.classList.contains('on'))openedAt=openedAt||performance.now();else openedAt=0}).observe(ov,{attributes:true,attributeFilter:['class']});
+ov.addEventListener('click',e=>{if(e.target===ov&&performance.now()-openedAt>600)close()});
 // claim the next fact in order; cycles without repeats until all are seen
 function due(key,pref){const f=F();if(f.keys[key])return;let i;if(pref!=null&&FACTS[pref]&&!f.seen.includes(pref))i=pref;else{i=f.n%FACTS.length;f.n++}f.keys[key]=1;if(!f.seen.includes(i))f.seen.push(i);f.pend.push(i);save()}
 function quiet(){const c=document.getElementById('coach');return (c&&c.classList.contains('on'))||busy||showing}
@@ -1542,7 +1542,7 @@ function gate(){if(!S)return;S.unl=S.unl||{};const n=cleared();const fresh=[];fo
  if(fresh.length&&$('sMap').classList.contains('on')&&!gate.shown){gate.shown=1;setTimeout(()=>{gate.shown=0;if(!$('sMap').classList.contains('on'))return;toast('✨ <b>New!</b> '+fresh.join('<br>✨ <b>New!</b> '),4200);UNL.forEach(([id])=>{if($(id)&&!$(id).classList.contains('lockd'))S.unl[id]=1});save()},700)}}
 // locked menus stay visible (greyed); tapping one says when it opens
 const lkCss=document.createElement('style');lkCss.textContent='.lockd{filter:grayscale(1) brightness(.8);opacity:.85}.lkTxt{display:block;font-size:11px;line-height:1.15;font-weight:800;color:#ffe9b0;white-space:normal;margin-top:1px}';document.head.appendChild(lkCss);
-let lkT=0;const lkTap=e=>{const b=e.target&&e.target.closest&&e.target.closest('.lockd');if(!b)return;e.stopPropagation();if(e.cancelable)e.preventDefault();const t=Date.now();if(t-lkT<400)return;lkT=t;const need=+b.dataset.need,c=cleared();toast(`🔒 <b>${b.dataset.what}</b> opens after you clear ${need} level${need>1?'s':''}. You have cleared ${c}.`,3000)};
+let lkT=0;const lkTap=e=>{const b=e.target&&e.target.closest&&e.target.closest('.lockd');if(!b)return;e.stopPropagation();if(e.cancelable)e.preventDefault();const t=performance.now();if(t-lkT<400)return;lkT=t;const need=+b.dataset.need,c=cleared();toast(`🔒 <b>${b.dataset.what}</b> opens after you clear ${need} level${need>1?'s':''}. You have cleared ${c}.`,3000)};
 ['pointerup','touchend','click'].forEach(ev=>document.addEventListener(ev,lkTap,true));
 document.addEventListener('pointerup',e=>{const b=e.target&&e.target.closest&&e.target.closest('.unew');if(b){b.classList.remove('unew');S.unl=S.unl||{};S.unl[b.id]=1;save()}},true);
 if(window.GE&&GE.renderChips){const _rc=GE.renderChips;GE.renderChips=function(){const r=_rc.apply(this,arguments);gate();return r}}
@@ -1997,7 +1997,7 @@ function rushSheet(c){sheet(`<h2>🔒 ⏱ Gold Rush</h2><p>A 60-second bonus rou
 P.claimSheet=claimSheet;P.rushSheet=rushSheet;
 // locked claim nodes on the map open the claim sheet; locked Gold Rush stops open the Gold Rush sheet
 let tT=0;const nodeTap=e=>{const n=e.target&&e.target.closest&&e.target.closest('#mapInner .node.lock');if(!n||P.on)return;const i=+n.dataset.i,ch=Math.floor(i/10);if(!(ch>=S.claims))return;
- e.stopPropagation();if(e.cancelable)e.preventDefault();const t=Date.now();if(t-tT<400)return;tT=t;try{SFX.click()}catch(err){}claimSheet(ch)};
+ e.stopPropagation();if(e.cancelable)e.preventDefault();const t=performance.now();if(t-tT<400)return;tT=t;try{SFX.click()}catch(err){}claimSheet(ch)};
 ['pointerup','touchend','click'].forEach(ev=>document.addEventListener(ev,nodeTap,true));
 if(window.startRush){const _sr=window.startRush;window.startRush=c=>{if(!((S.stars[c*10+9]||0)>0))return rushSheet(c);return _sr(c)}}
 // the Preview list (always on the map)
